@@ -1,0 +1,19 @@
+# Data and model outputs — keep out of the repo
+*.h5
+*.hdf5
+*.nii
+*.nii.gz
+*.gii
+*.mgz
+*.npy
+*.npz
+*.mat
+*.pkl
+results/
+ventral_visual_data/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
