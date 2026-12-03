@@ -1,29 +1,26 @@
 import os
 import pandas as pd
 import numpy as np
-from utils_nmf import *
+import argparse
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.metrics.pairwise import euclidean_distances
 
-def consensus(subj = 1,  n_components = 20, save_dir = './results/consensus_nmf', nruns = 50):
+def consensus(subj = 1,  n_components = 20, load_dir = './results_shared/', save_dir = './results_shared/consensus_nmf', nruns = 50):
 
     resp = []
     
     for r_ in range(nruns):
-        try:
-            data = np.load('%s/subj%d_ncomp_%d_run%d.npy' % (save_dir, subj, n_components, r_), allow_pickle = True).item()     
-            resp.append(data.bases_.T)
-            del data
-        except: 
-            nruns -= 1
+        ### Fail loudly: silently dropping runs would change the consensus
+        data = np.load('%s/subj%d_ncomp_%d_run%d.npy' % (load_dir, subj, n_components, r_), allow_pickle = True).item()     
+        resp.append(data['data_transformed'].T)  # components x images
+        del data
             
     resp = np.asarray(resp)
     resp = resp.reshape(-1, resp.shape[-1])
 
     combined_spectra = pd.DataFrame(resp, columns=range(resp.shape[-1]), index=['run%d' % i for i in range(n_components * nruns)])        
-    save_df_to_npz(combined_spectra, '%s/spectra_subj%02d.npz' % (save_dir, subj))
-    merged_spectra = load_df_from_npz('%s/spectra_subj%02d.npz' % (save_dir, subj)) 
+    merged_spectra = combined_spectra
 
 
     density_threshold = 0.5
@@ -67,3 +64,21 @@ def consensus(subj = 1,  n_components = 20, save_dir = './results/consensus_nmf'
     
     data_transformed = median_spectra.values.T
     np.save(os.path.join(save_dir, 'subj%02d_ncomp_%d_nruns%d.npy' % (subj, n_components, nruns)), data_transformed)
+    return data_transformed, kmeans_cluster_labels, local_density
+
+
+
+if __name__=='__main__':
+    parser = argparse.ArgumentParser(description='Consensus of Bayesian NMF runs')
+    parser.add_argument('--subj', default=1, type=int, help='Subject number')
+    parser.add_argument('--n_comps', default=20, type=int, help='Number of components per run')
+    parser.add_argument('--load_dir', default='./results_shared/', type=str, help='Directory with the per-run NMF outputs')
+    parser.add_argument('--save_dir', default='./results_shared/consensus_nmf/', type=str, help='Directory for saving the consensus response profiles')
+    parser.add_argument('--n_runs', default=50, type=int, help='Number of runs to combine')
+    args = parser.parse_args()
+
+    os.makedirs(args.save_dir, exist_ok=True)
+    data_transformed, labels, density = consensus(args.subj, args.n_comps, args.load_dir, args.save_dir, args.n_runs)
+    print('Consensus response profiles: %d images x %d components' % data_transformed.shape)
+    print('Components kept after density filter: %d of %d' % (len(labels), len(density)))
+    print('Runs per consensus component:', labels.value_counts().sort_index().to_dict())
