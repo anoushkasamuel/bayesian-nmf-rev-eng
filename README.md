@@ -19,9 +19,11 @@ Everything runs on the course JupyterHub, which already has the dataset at `/hom
 2. **Open** `bayesian-nmf-rev-eng/recursive_nmf.ipynb`.
 3. **Edit cell 2:**
    ```python
-   SUBJECT = 1          # 1, 3, 5, 6 or 7
-   COMPONENT = 'food'   # 'food', 'utensil' or 'handheld_tool'
+   SUBJECT = 1             # 1, 3, 5, 6 or 7
+   COMPONENT = 'food'      # 'food', 'utensil' or 'handheld_tool'
+   MAIN_RUN = 'ventral'    # 'ventral' (all subjects) or 'whole_brain' (subject 1 only)
    ```
+   Or skip the notebook and run it from a terminal: `python run_recursive.py 1 handheld_tool whole_brain`.
 4. **Run:** *Run → Run All Cells*.
    - The first time for each subject, it builds that subject's data: about **10–30 minutes**, depending on how busy the server is.
    - After that, a run takes **a few minutes**.
@@ -29,10 +31,41 @@ Everything runs on the course JupyterHub, which already has the dataset at `/hom
    - `subjNN_<component>_summary.csv`: what each sub-component responds to.
    - `subjNN_<component>_s1_top_images.png` and so on: each sub-component's top images.
    - `subjNN_<component>_profiles.csv` and `_voxel_weights.csv`: the sub-components themselves.
+   - Whole-brain runs add `_wholebrain` to these names.
 
 The last cell of the notebook explains how to read the results.
 
 **Things to try:** each `COMPONENT`, every subject, and `TOP_VOXELS` between 0.1 and 0.5 (smaller keeps only the core of the region).
+
+---
+
+## Brain maps (pycortex flatmaps)
+
+Maps are drawn on each subject's own brain surfaces (not a template), as flattened cortex with a 2D colour legend: blue = first component strong, orange = second, white = both.
+
+1. **One-time setup per subject** (installs pycortex in `~/.venvs/pycortex` and downloads that subject's surfaces, about 80 MB):
+   ```
+   bash setup_pycortex.sh 1
+   ```
+2. **Recursive sub-components against each other:**
+   ```
+   ~/.venvs/pycortex/bin/python pycortex_maps.py --recursive results_recursive/subj01_food_voxel_weights.csv --pairs s1:s2
+   ```
+   Leave out `--pairs` to map every pair. Maps go to `results_recursive/pycortex_maps/`.
+3. **Main components** (food, utensil, handheld_tool, face):
+   ```
+   ~/.venvs/pycortex/bin/python pycortex_maps.py --subj 1 --main_pairs food:utensil handheld_tool:utensil
+   ```
+   Add `--results results_general/csv --out results_general/pycortex_maps` for the whole-brain run.
+
+---
+
+## Whole-brain run (subject 1)
+
+The main NMF uses only ventral visual cortex. The whole-brain run uses the `laiongeneral` mask (ventral + lateral + dorsal + early visual cortex, 11,527 voxels) for subject 1. That's where a hands-using-objects (tool) component appears in left lateral cortex. Results are in `results_general/csv/`. To rerun or resume it (K = 20, then K = 30):
+```
+bash run_general_k20_then_k30.sh
+```
 
 ---
 
@@ -63,8 +96,15 @@ bash run_pipeline.sh 1
 | `labels/all_image_labels.csv` | Food, utensil and handheld-tool labels for all 25,052 images (see below) |
 | `results_all/csv/` | Main NMF results: `subjNN_consensus_k20.csv` (images × components) and `subjNN_voxel_weights_k20.csv` (voxels × components) |
 | `requirements.txt` | Python packages; the notebook installs them in its first cell |
+| `run_recursive.py` | Runs the recursive notebook from a terminal |
+| `pycortex_maps.py`, `surface_maps.py`, `setup_pycortex.sh` | pycortex flatmaps with 2D legends, and their one-time setup |
+| `run_general_subj1.sh`, `run_general_k20_then_k30.sh` | Whole-brain NMF for subject 1 |
+| `results_general/csv/` | Whole-brain NMF results for subject 1 |
+| `inspect_components.py` | Top-image sheet and tool scores for every component of an NMF result |
+| `utensil_analysis.py` | Tests of the food component's response to food with and without utensils |
+| `clip_labels.py`, `utensil_model.py`, `handheld_tool_model.py`, `labels/utensil_labeling.ipynb` | How the labels were made (CLIP scores, classifiers, hand-labelling notebook) |
 
-Not in git, because they are too big: each subject's data (`ventral_visual_data_all/`, built automatically) and the dataset itself.
+Not in git, because they are too big: each subject's data (`ventral_visual_data_all/`, `data_general/`, built automatically), the FreeSurfer surfaces (downloaded by `setup_pycortex.sh`) and the dataset itself.
 
 ### Labels (`labels/all_image_labels.csv`)
 
