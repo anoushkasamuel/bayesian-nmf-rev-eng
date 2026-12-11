@@ -1,11 +1,11 @@
 #!/bin/bash
-# One-time setup for pycortex maps:   bash setup_pycortex.sh 1 3 5 6 7   (the subjects you want to map)
+# One-time setup for pycortex maps:   bash scripts/setup_pycortex.sh 1 3 5 6 7   (the subjects you want to map)
 #   1. a Python environment with pycortex in ~/.venvs/pycortex  (~125 MB)
 #   2. each subject's FreeSurfer surfaces from the public LAION-fMRI bucket into ./freesurfer/  (~80 MB per subject)
 # Safe to rerun: anything already there is skipped.
 set -e
-cd "$(dirname "$0")"
-[ $# -gt 0 ] || { echo "usage: bash setup_pycortex.sh SUBJECT [SUBJECT ...]   e.g. bash setup_pycortex.sh 1"; exit 1; }
+cd "$(dirname "$0")/.."   # work from the repository's top folder
+[ $# -gt 0 ] || { echo "usage: bash scripts/setup_pycortex.sh SUBJECT [SUBJECT ...]   e.g. bash scripts/setup_pycortex.sh 1"; exit 1; }
 V=$HOME/.venvs/pycortex
 if ! $V/bin/python -c "import cortex" 2>/dev/null; then
   echo "Installing pycortex into $V ..."
@@ -28,4 +28,4 @@ for s in "$@"; do
   done
   echo "$sub surfaces ready ($(du -sh freesurfer/$sub | cut -f1))"
 done
-echo "Done. Make maps with:  $V/bin/python pycortex_maps.py --help"
+echo "Done. Make maps with:  $V/bin/python src/maps/pycortex_maps.py --help"

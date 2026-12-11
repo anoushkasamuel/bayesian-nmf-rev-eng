@@ -15,9 +15,9 @@ from surface_maps import project_to_surface, import_subject
 ### pycortex flatmaps of component pairs with a 2D (bivariate) colormap.
 ### First component of a pair runs along the colormap's x axis (blue), second along y (orange); both strong = white.
 ### Analysed cortex below threshold gets a faint white wash; plain grey cortex was not analysed.
-### Run with the pycortex venv (set it up once with: bash setup_pycortex.sh 1):
-###   main NMF, food/utensil/tool/face pairs:   ~/.venvs/pycortex/bin/python pycortex_maps.py --subj 1
-###   recursive NMF, any two sub-components:     ~/.venvs/pycortex/bin/python pycortex_maps.py --recursive results_recursive/subj01_food_voxel_weights.csv --pairs s1:s2 s1:s3
+### Run with the pycortex venv (set it up once with: bash scripts/setup_pycortex.sh 1); run from the repository's top folder:
+###   main NMF, food/utensil/tool/face pairs:   ~/.venvs/pycortex/bin/python src/maps/pycortex_maps.py --subj 1
+###   recursive NMF, any two sub-components:     ~/.venvs/pycortex/bin/python src/maps/pycortex_maps.py --recursive results_recursive/subj01_food_voxel_weights.csv --pairs s1:s2 s1:s3
 surface_maps.cortex, surface_maps.formats, surface_maps.freesurfer = cortex, formats, freesurfer  # import_subject uses these
 CMAP = 'PU_BuOr_covar'
 PAIRS = [('food', 'utensil'), ('food', 'handheld_tool'), ('face', 'handheld_tool')]

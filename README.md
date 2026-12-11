@@ -16,14 +16,14 @@ Everything runs on the course JupyterHub, which already has the dataset at `/hom
    ```
    git clone https://github.com/anoushkasamuel/bayesian-nmf-rev-eng.git
    ```
-2. **Open** `bayesian-nmf-rev-eng/recursive_nmf.ipynb`.
+2. **Open** `bayesian-nmf-rev-eng/notebooks/recursive_nmf.ipynb`.
 3. **Edit cell 2:**
    ```python
    SUBJECT = 1             # 1, 3, 5, 6 or 7
    COMPONENT = 'food'      # 'food', 'utensil' or 'handheld_tool'
    MAIN_RUN = 'ventral'    # 'ventral' (all subjects) or 'whole_brain' (subject 1 only)
    ```
-   Or skip the notebook and run it from a terminal: `python run_recursive.py 1 handheld_tool whole_brain`.
+   Or skip the notebook and run it from a terminal, in the top folder: `python src/analysis/run_recursive.py 1 handheld_tool whole_brain`.
 4. **Run:** *Run → Run All Cells*.
    - The first time for each subject, it builds that subject's data: about **10–30 minutes**, depending on how busy the server is.
    - After that, a run takes **a few minutes**.
@@ -45,16 +45,16 @@ Maps are drawn on each subject's own brain surfaces (not a template), as flatten
 
 1. **One-time setup per subject** (installs pycortex in `~/.venvs/pycortex` and downloads that subject's surfaces, about 80 MB):
    ```
-   bash setup_pycortex.sh 1
+   bash scripts/setup_pycortex.sh 1
    ```
 2. **Recursive sub-components against each other:**
    ```
-   ~/.venvs/pycortex/bin/python pycortex_maps.py --recursive results_recursive/subj01_food_voxel_weights.csv --pairs s1:s2
+   ~/.venvs/pycortex/bin/python src/maps/pycortex_maps.py --recursive results_recursive/subj01_food_voxel_weights.csv --pairs s1:s2
    ```
    Leave out `--pairs` to map every pair. Maps go to `results_recursive/pycortex_maps/`.
 3. **Main components** (food, utensil, handheld_tool, face):
    ```
-   ~/.venvs/pycortex/bin/python pycortex_maps.py --subj 1 --main_pairs food:utensil handheld_tool:utensil
+   ~/.venvs/pycortex/bin/python src/maps/pycortex_maps.py --subj 1 --main_pairs food:utensil handheld_tool:utensil
    ```
    Add `--results results_general/csv --out results_general/pycortex_maps` for the whole-brain run.
 
@@ -64,7 +64,7 @@ Maps are drawn on each subject's own brain surfaces (not a template), as flatten
 
 The main NMF uses only ventral visual cortex. The whole-brain run uses the `laiongeneral` mask (ventral + lateral + dorsal + early visual cortex, 11,527 voxels) for subject 1. That's where a hands-using-objects (tool) component appears in left lateral cortex. Results are in `results_general/csv/`. To rerun or resume it (K = 20, then K = 30):
 ```
-bash run_general_k20_then_k30.sh
+bash scripts/run_general_k20_then_k30.sh
 ```
 
 ---
@@ -74,7 +74,7 @@ bash run_general_k20_then_k30.sh
 You don't need to: its results are already in `results_all/csv/`. To rerun it for one subject:
 ```
 cd bayesian-nmf-rev-eng
-bash run_pipeline.sh 1
+bash scripts/run_pipeline.sh 1
 ```
 - It takes about **1–1.5 hours** per subject (10–30 minutes of data building, then 50 NMF runs).
 - Run **one subject at a time**: the server allows 8 GB of memory per user.
@@ -84,27 +84,42 @@ bash run_pipeline.sh 1
 
 ## What's in the repository
 
+Run every command from the repository's top folder (`cd bayesian-nmf-rev-eng`).
+
+```
+notebooks/        recursive_nmf.ipynb (recursive NMF), utensil_labeling.ipynb (hand labelling)
+scripts/          the commands you run: run_pipeline.sh, run_general_*.sh, run_nmf_all.sh, setup_pycortex.sh
+src/nmf/          the NMF pipeline: prepare_data, run_nmf, get_consensus, bic_nmf, brain_maps, export_results
+src/analysis/     inspect_components, utensil_analysis, run_recursive, make_recursive_notebook
+src/labels/       how the labels were made: build_labels, clip_labels, utensil_model, handheld_tool_model, label_components
+src/maps/         pycortex_maps, surface_maps (flatmaps with 2D legends)
+src/other/        preprocess_laion.py
+labels/           all_image_labels.csv; hand_labels/ holds Iris's original label files
+results_all/      main (ventral) NMF results for 5 subjects, as CSV
+results_general/  whole-brain NMF results for subject 1, as CSV
+results_recursive/  recursive NMF results and maps
+```
+
 | File or folder | What it is |
 |---|---|
-| `recursive_nmf.ipynb` | Recursive NMF notebook (built by `make_recursive_notebook.py`; edit that file, not the notebook, to change it) |
-| `run_pipeline.sh` | Runs the main NMF for one subject |
-| `prepare_data.py` | Builds a subject's response matrix (images × voxels) from the dataset |
-| `run_nmf.py`, `get_consensus.py` | Bayesian NMF runs, and the consensus across runs |
-| `bic_nmf.py` | BIC, used to choose the number of components |
-| `brain_maps.py` | Voxel weights of each component |
-| `export_results.py` | Saves results as CSV |
+| `notebooks/recursive_nmf.ipynb` | Recursive NMF notebook (built by `src/analysis/make_recursive_notebook.py`; edit that file, not the notebook, to change it) |
+| `scripts/run_pipeline.sh` | Runs the main NMF for one subject |
+| `scripts/run_general_subj1.sh`, `scripts/run_general_k20_then_k30.sh` | Whole-brain NMF for subject 1 |
+| `scripts/setup_pycortex.sh` | One-time pycortex install and surface download |
+| `src/nmf/prepare_data.py` | Builds a subject's response matrix (images × voxels) from the dataset |
+| `src/nmf/run_nmf.py`, `src/nmf/get_consensus.py` | Bayesian NMF runs, and the consensus across runs |
+| `src/nmf/bic_nmf.py` | BIC, used to choose the number of components |
+| `src/nmf/brain_maps.py`, `src/nmf/export_results.py` | Voxel weights of each component; results as CSV |
+| `src/analysis/run_recursive.py` | Runs the recursive notebook from a terminal |
+| `src/analysis/inspect_components.py` | Top-image sheet and tool scores for every component |
+| `src/analysis/utensil_analysis.py` | Tests of the food component's response to food with and without utensils |
+| `src/maps/pycortex_maps.py` | pycortex flatmaps with 2D legends |
+| `src/labels/` | CLIP scores, classifiers and label building |
 | `labels/all_image_labels.csv` | Food, utensil and handheld-tool labels for all 25,052 images (see below) |
-| `results_all/csv/` | Main NMF results: `subjNN_consensus_k20.csv` (images × components) and `subjNN_voxel_weights_k20.csv` (voxels × components) |
+| `results_all/csv/`, `results_general/csv/` | NMF results: `subjNN_consensus_kK.csv` (images × components) and `subjNN_voxel_weights_kK.csv` (voxels × components) |
 | `requirements.txt` | Python packages; the notebook installs them in its first cell |
-| `run_recursive.py` | Runs the recursive notebook from a terminal |
-| `pycortex_maps.py`, `surface_maps.py`, `setup_pycortex.sh` | pycortex flatmaps with 2D legends, and their one-time setup |
-| `run_general_subj1.sh`, `run_general_k20_then_k30.sh` | Whole-brain NMF for subject 1 |
-| `results_general/csv/` | Whole-brain NMF results for subject 1 |
-| `inspect_components.py` | Top-image sheet and tool scores for every component of an NMF result |
-| `utensil_analysis.py` | Tests of the food component's response to food with and without utensils |
-| `clip_labels.py`, `utensil_model.py`, `handheld_tool_model.py`, `labels/utensil_labeling.ipynb` | How the labels were made (CLIP scores, classifiers, hand-labelling notebook) |
 
-Not in git, because they are too big: each subject's data (`ventral_visual_data_all/`, `data_general/`, built automatically), the FreeSurfer surfaces (downloaded by `setup_pycortex.sh`) and the dataset itself.
+Not in git, because they are too big: each subject's data (`ventral_visual_data_all/`, `data_general/`, built automatically), the FreeSurfer surfaces (downloaded by `scripts/setup_pycortex.sh`) and the dataset itself.
 
 ### Labels (`labels/all_image_labels.csv`)
 
