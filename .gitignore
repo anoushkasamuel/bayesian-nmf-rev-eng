@@ -17,3 +17,13 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .env
+
+# Built or downloaded by the pipeline (too big for git; rebuilt automatically)
+ventral_visual_data_all/
+data_general/
+freesurfer/
+results_*/runs/
+results_*/brain_maps_k*/
+results_*/consensus_nmf/
+results_recursive/runs_tmp/
+logs_*/
