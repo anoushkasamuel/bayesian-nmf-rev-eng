@@ -1,4 +1,5 @@
-### Builds recursive_nmf.ipynb. Edit this file, not the notebook, then run: python make_recursive_notebook.py
+### Builds notebooks/recursive_nmf.ipynb. Edit this file, not the notebook, then run from the repository's top folder:
+###   python src/analysis/make_recursive_notebook.py
 import nbformat as nbf
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = []
@@ -15,7 +16,7 @@ The question: does the food region contain separate parts, for example one that 
 The first time for a subject it builds that subject's data (about 10–30 minutes). After that a run takes a few minutes.
 Results are saved in `results_recursive/`."""))
 cells.append(code("""# 1. Install what this notebook needs (does nothing if already installed)
-%pip install --quiet -r requirements.txt"""))
+%pip install --quiet -r ../requirements.txt"""))
 cells.append(code("""# 2. Settings: the only cell you need to edit
 SUBJECT = 1             # 1, 3, 5, 6 or 7
 COMPONENT = 'food'      # 'food', 'utensil' or 'handheld_tool': which main-NMF component to split
@@ -31,7 +32,12 @@ import os, sys, io, subprocess
 import numpy as np, pandas as pd, matplotlib.pyplot as plt, h5py
 from PIL import Image
 from scipy.optimize import nnls
-sys.path.insert(0, '.')
+### Work from the repository's top folder, wherever the notebook was opened from
+ROOT = os.path.abspath('.')
+while not os.path.exists(os.path.join(ROOT, 'labels', 'all_image_labels.csv')) and os.path.dirname(ROOT) != ROOT:
+    ROOT = os.path.dirname(ROOT)
+os.chdir(ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'src', 'nmf'))
 import bic_nmf
 from get_consensus import consensus
 
@@ -48,7 +54,7 @@ tag = 'subj%s_%s%s' % (ss, COMPONENT, '_wholebrain' if MAIN_RUN == 'whole_brain'
 
 if not os.path.exists('%s/subj%d.npy' % (DATA_DIR, SUBJECT)):
     print('Building the response matrix for subject %d (about 10-30 minutes, only the first time)...' % SUBJECT, flush=True)
-    subprocess.run([sys.executable, 'prepare_data.py', '--subj', str(SUBJECT), '--roi', ROI, '--images', 'all', '--max_reps', '4',
+    subprocess.run([sys.executable, 'src/nmf/prepare_data.py', '--subj', str(SUBJECT), '--roi', ROI, '--images', 'all', '--max_reps', '4',
                     '--save_dir', DATA_DIR], check=True, stdout=subprocess.DEVNULL)
 data = np.load('%s/subj%d.npy' % (DATA_DIR, SUBJECT))
 names = pd.read_csv('%s/subj%d_images.csv' % (DATA_DIR, SUBJECT)).image_name
@@ -165,5 +171,5 @@ cells.append(md("""## How to read the results
 - **Try:** each `COMPONENT`, other subjects, and `TOP_VOXELS` of 0.1 to 0.5 (fewer voxels keeps only the core of the region)."""))
 nb = nbf.v4.new_notebook(); nb.cells = cells
 nb.metadata['kernelspec'] = {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'}
-nbf.write(nb, 'recursive_nmf.ipynb')
-print('wrote recursive_nmf.ipynb')
+nbf.write(nb, 'notebooks/recursive_nmf.ipynb')
+print('wrote notebooks/recursive_nmf.ipynb')

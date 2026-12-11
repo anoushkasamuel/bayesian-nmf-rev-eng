@@ -8,7 +8,7 @@ from sklearn.metrics import roc_auc_score, average_precision_score, precision_re
 ### Classifier on CLIP image features, trained on 600 hand labels (300 CLIP-picked likely examples + 300 random),
 ### then used to score every image with CLIP features. Used for handheld tools (Iris's labels) and food.
 ### For tools, adding the utensil images as extra tool examples made it worse (AP 0.49 vs 0.72), so they are left out.
-### Food: python handheld_tool_model.py --labels ./labels/food_labels_600.csv --label_col food --out ./labels/food_predictions.csv
+### Food: python src/labels/handheld_tool_model.py --labels ./labels/food_labels_600.csv --label_col food --out ./labels/food_predictions.csv
 
 
 def features():
